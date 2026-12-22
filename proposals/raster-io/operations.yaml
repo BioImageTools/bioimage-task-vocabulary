@@ -1,0 +1,449 @@
+# Draft implementation profiles. Run python catalog.py after editing.
+profiles:
+
+  - id: collect.manifest
+    operation: op:collect
+    inputs:
+      - {"accepts": ["type:Files"], "fields": ["uri", "media_type", "acquisition_id"]}
+    outputs:
+      - {"accepts": ["type:Files"], "fields": ["tile_id", "channel_id", "uri", "source_id"]}
+    parameters: ["duplicate_policy"]
+    requires: "Resolve each source to an acquisition; report duplicate tile/channel keys rather than overwriting them."
+    guarantees: "Emit one manifest entry per source plane with its original locator and missing fields flagged."
+
+  - id: fix.metadata
+    operation: op:fix
+    inputs:
+      - {"accepts": ["type:Files"], "fields": ["manifest", "record_id"]}
+    outputs:
+      - {"accepts": ["type:Files"], "fields": ["manifest", "changes"]}
+    parameters: ["patch", "reason"]
+    requires: "Each edit must target one record and pass the declared field schema."
+    guarantees: "Retain record IDs, original values and edit provenance; do not modify pixel data."
+
+  - id: convert.tiles
+    operation: op:convert
+    inputs:
+      - {"accepts": ["type:Files"], "fields": ["manifest", "decoder", "plane_order"]}
+    outputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "data_type", "source_map"]}
+    parameters: ["series", "level"]
+    requires: "Resolve series, channels and plane order explicitly; fail on ambiguous axis mapping."
+    guarantees: "Expose decoded pixels with ordered axes and source-plane mapping. Record casts and any missing calibration."
+
+  - id: estimate.shifts
+    operation: op:estimate
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame", "channel_id"]}
+      - {"accepts": ["type:Image"], "role": "role:reference", "fields": ["axes", "frame", "channel_id"]}
+    outputs:
+      - {"accepts": ["type:Table-parameter"], "fields": ["source_frame", "target_frame", "shift", "unit"]}
+    parameters: ["transform_model"]
+    requires: "Match channels and spatial dimensions with compatible sampling; do not assume alignment."
+    guarantees: "Report a directed translation from moving to reference coordinates with axis order and units."
+
+  - id: estimate.flatfield
+    operation: op:estimate
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "channel_id", "detector_id"]}
+    outputs:
+      - {"accepts": ["type:Image"], "role": "role:parameter", "fields": ["axes", "data_type", "channel_id", "detector_id"]}
+    parameters: ["normalization"]
+    requires: "Group intensity frames by compatible detector geometry and channel; specify invalid-pixel handling."
+    guarantees: "Produce a floating gain field per channel in detector coordinates, with the normalization convention recorded."
+
+  - id: estimate.points
+    operation: op:estimate
+    inputs:
+      - {"accepts": ["type:PointCloud"], "fields": ["coordinates", "frame", "unit"]}
+      - {"accepts": ["type:PointCloud"], "role": "role:reference", "fields": ["coordinates", "frame", "unit"]}
+    outputs:
+      - {"accepts": ["type:Table-parameter"], "fields": ["source_frame", "target_frame", "matrix", "unit"]}
+    parameters: ["transform_model"]
+    requires: "Require equal spatial rank, convertible units and enough nondegenerate points for the selected model."
+    guarantees: "Return the moving-to-reference transform, matrix convention and fit diagnostics; flag failed fits."
+
+  - id: apply.image
+    operation: op:apply
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame", "channel_id"]}
+      - {"accepts": ["type:Table", "type:Image"], "role": "role:parameter", "fields": ["parameter_kind"]}
+    outputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame", "data_type"]}
+    parameters: ["boundary_policy"]
+    requires: "For a shift table check transform direction and target grid. For a gain image check detector grid, channels and invalid gains."
+    guarantees: "Resample shifts onto the declared target grid or correct intensities on the original grid. Declare output dtype and invalid values."
+
+  - id: apply.points
+    operation: op:apply
+    inputs:
+      - {"accepts": ["type:PointCloud"], "fields": ["point_id", "coordinates", "frame", "unit"]}
+      - {"accepts": ["type:Table-parameter"], "fields": ["source_frame", "target_frame", "matrix", "unit"]}
+    outputs:
+      - {"accepts": ["type:PointCloud"], "fields": ["point_id", "coordinates", "frame", "unit"]}
+    parameters: ["matrix_convention"]
+    requires: "The transform source must match the point frame and axis convention; convert units explicitly."
+    guarantees: "Keep point IDs and attributes; express transformed coordinates in the target frame."
+
+  - id: enhance.intensity
+    operation: op:enhance
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "data_type"]}
+    outputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "data_type"]}
+    parameters: ["method", "boundary_policy"]
+    requires: "Declare processed axes and intensity range. Require calibration for a radius expressed in physical units."
+    guarantees: "Keep the sampling grid for this profile; record output dtype, clipping and intensity units."
+
+  - id: project.max-z
+    operation: op:project
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "data_type"]}
+    outputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "data_type"]}
+    parameters: ["axis", "reduction"]
+    requires: "Accept ZYX intensity stacks with at least two planes and uint8, uint16 or float32 elements."
+    guarantees: "Reduce by maximum along z; retain y and x calibration, kind and dtype."
+
+  - id: project.labels
+    operation: op:project
+    inputs:
+      - {"accepts": ["type:Label"], "fields": ["axes", "data_type", "background"]}
+    outputs:
+      - {"accepts": ["type:Label"], "fields": ["axes", "data_type", "id_map"]}
+    parameters: ["axis", "collision_policy"]
+    requires: "Require a depth axis and a policy for overlapping objects. Do not interpret larger IDs as stronger signals."
+    guarantees: "Drop depth; keep discrete labels and record which IDs were retained, merged or lost."
+
+  - id: rearrange.mosaic
+    operation: op:rearrange
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["tile_id", "axes", "frame", "placement"]}
+    outputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame", "tile_map"]}
+    parameters: ["overlap_policy", "target_grid"]
+    requires: "Require compatible channel identities and a mapping from every tile into the mosaic frame."
+    guarantees: "Return the mosaic grid, origin and tile placements; report gaps and overlapping coverage."
+
+  - id: crop.roi
+    operation: op:crop
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame"]}
+      - {"accepts": ["type:Table-ROI"], "role": "role:parameter", "optional": true, "fields": ["roi_id", "bounds", "frame"]}
+    outputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame", "origin"]}
+    parameters: ["bounds_policy"]
+    requires: "Use the ROI table when supplied, otherwise explicit bounds. Map into index space and declare clipping and endpoint conventions."
+    guarantees: "Update lengths and origin so retained samples keep their world positions; retain spacing and dtype."
+
+  - id: rescale.image
+    operation: op:rescale
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "data_type", "frame"]}
+    outputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "data_type", "frame", "transform"]}
+    parameters: ["target_grid", "interpolation"]
+    requires: "Specify target spacing or size, pixel-center convention and downsampling filter."
+    guarantees: "Report actual output sampling and origin after rounding; preserve the declared world mapping."
+
+  - id: rescale.labels
+    operation: op:rescale
+    inputs:
+      - {"accepts": ["type:Label"], "fields": ["axes", "data_type", "frame", "background"]}
+    outputs:
+      - {"accepts": ["type:Label"], "fields": ["axes", "data_type", "frame", "transform"]}
+    parameters: ["target_grid", "sampling_rule"]
+    requires: "Require categorical sampling such as nearest neighbor, never linear interpolation of IDs."
+    guarantees: "Output only source IDs or declared background; record lost instances and the new grid."
+
+  - id: predict.pixel
+    operation: op:predict
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "channel_id", "data_type"]}
+    outputs:
+      - {"accepts": ["type:Image-probability", "type:Label-class_map"], "fields": ["axes", "data_type", "class_dictionary"]}
+    parameters: ["model_id", "output_mode"]
+    requires: "Match model input channels, preprocessing and sampling. Select a specific output alternative before execution."
+    guarantees: "Probabilities use floating values in [0,1] with class mapping; class maps use discrete codes. Declare the output grid."
+
+  - id: detect.instances
+    operation: op:detect
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame"]}
+      - {"accepts": ["type:Label"], "role": "role:mask", "optional": true, "fields": ["axes", "frame"]}
+    outputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "data_type", "background", "id_scope"]}
+    parameters: ["background", "mask_policy"]
+    requires: "If present, the mask must share the spatial grid and frame; declare foreground values."
+    guarantees: "Emit integer instance IDs on the subject grid with explicit background and uniqueness scope."
+
+  - id: detect.spots
+    operation: op:detect
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame"]}
+      - {"accepts": ["type:Label"], "role": "role:mask", "optional": true, "fields": ["axes", "frame"]}
+    outputs:
+      - {"accepts": ["type:PointCloud"], "fields": ["point_id", "coordinates", "frame", "unit"]}
+    parameters: ["mask_policy"]
+    requires: "If present, align the mask to the detection grid and specify included labels."
+    guarantees: "Emit one keyed point per detection in a declared coordinate convention; allow empty results."
+
+  - id: split.guided
+    operation: op:split
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "frame", "id_scope"]}
+      - {"accepts": ["type:Image"], "role": "role:guide", "fields": ["axes", "frame"]}
+    outputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "data_type", "parent_map"]}
+    parameters: ["connectivity", "boundary_policy"]
+    requires: "Align guide and labels on the same grid. Specify whether separating boundaries become background."
+    guarantees: "Produce distinct integer child IDs and child-to-parent provenance; never join unrelated parents."
+
+  - id: filter.instances
+    operation: op:filter
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "id_scope"]}
+      - {"accepts": ["type:Table-feature"], "role": "role:guide", "optional": true, "fields": ["object_id", "feature_schema"]}
+    outputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "data_type", "retained_ids"]}
+    parameters: ["predicate"]
+    requires: "Join supplied features by scoped ID, not row position. Specify handling of absent features."
+    guarantees: "Preserve retained IDs and grid; set rejected instances to background."
+
+  - id: grow_shrink.instances
+    operation: op:grow_shrink
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "id_scope", "background"]}
+    outputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "data_type", "surviving_ids"]}
+    parameters: ["radius", "unit", "collision_policy"]
+    requires: "Define the distance metric, collision rule and physical calibration if needed."
+    guarantees: "Retain the grid and surviving IDs; report objects that disappear."
+
+  - id: relabel.tracks
+    operation: op:relabel
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "id_scope"]}
+      - {"accepts": ["type:Graph"], "role": "role:parameter", "fields": ["nodes", "edges", "track_id"]}
+    outputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "data_type", "id_map"]}
+    parameters: ["division_policy"]
+    requires: "Resolve each scoped instance to a track; check collisions within a frame and integer capacity."
+    guarantees: "Replace IDs only, preserving foreground support and background; retain the source-to-track map."
+
+  - id: relate.overlap
+    operation: op:relate
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "frame", "id_scope"]}
+      - {"accepts": ["type:Label-instance"], "role": "role:reference", "fields": ["axes", "frame", "id_scope"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["subject_id", "reference_id", "overlap"]}
+    parameters: ["tie_policy"]
+    requires: "Require matching grids and explicit handling of ties, multiple matches and unmatched objects."
+    guarantees: "Emit scoped subject/reference links and overlap with a defined denominator or unit."
+
+  - id: link.sequence
+    operation: op:link
+    inputs:
+      - {"accepts": ["type:Label-instance", "type:PointCloud"], "fields": ["object_id", "sequence_index", "frame"]}
+    outputs:
+      - {"accepts": ["type:Graph"], "fields": ["nodes", "edges", "direction"]}
+    parameters: ["link_axis", "division_policy"]
+    requires: "For labels use scoped IDs; for points use point IDs. Establish an ordering and comparable coordinates."
+    guarantees: "Edges reference existing nodes and advance in the declared order. Record branches and isolated nodes."
+
+  - id: trace.tree
+    operation: op:trace
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame"]}
+    outputs:
+      - {"accepts": ["type:Graph-tree"], "fields": ["nodes", "edges", "coordinates", "frame"]}
+    parameters: ["root_policy"]
+    requires: "Declare connectivity and how to handle disconnected components and cycles."
+    guarantees: "Emit a connected acyclic graph per accepted tree with coordinates in the input frame; flag rejected components."
+
+  - id: trace.skeleton
+    operation: op:trace
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["axes", "frame"]}
+    outputs:
+      - {"accepts": ["type:Label-skeleton"], "fields": ["axes", "data_type", "foreground"]}
+    parameters: ["connectivity"]
+    requires: "Specify spatial dimensions and neighborhood connectivity."
+    guarantees: "Emit a discrete skeleton on the original grid; permit loops and record foreground convention."
+
+  - id: assign.points
+    operation: op:assign
+    inputs:
+      - {"accepts": ["type:PointCloud"], "fields": ["point_id", "coordinates", "frame"]}
+      - {"accepts": ["type:Label-instance"], "role": "role:reference", "fields": ["axes", "frame", "id_scope"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["object_id", "point_count"]}
+    parameters: ["boundary_policy"]
+    requires: "Map each point to label indices using the declared transform and rounding rule; distinguish background and out-of-bounds."
+    guarantees: "Report counts per scoped object including zeros, plus unassigned totals for reconciliation."
+
+  - id: rasterize.annotations
+    operation: op:rasterize
+    inputs:
+      - {"accepts": ["type:PointCloud", "type:Vector"], "fields": ["geometry_id", "coordinates", "frame"]}
+      - {"accepts": ["type:Image"], "role": "role:reference", "fields": ["axes", "frame"]}
+    outputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "data_type", "id_map"]}
+    parameters: ["coverage_rule", "overlap_policy"]
+    requires: "Transform points or vector geometry to the reference grid; declare pixel inclusion, clipping and conflict rules."
+    guarantees: "Produce integer IDs on the reference spatial grid with a geometry-to-label map."
+
+  - id: vectorize.outlines
+    operation: op:vectorize
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "frame", "id_scope"]}
+    outputs:
+      - {"accepts": ["type:Vector"], "fields": ["geometry_id", "object_id", "coordinates", "frame"]}
+    parameters: ["connectivity", "hole_policy"]
+    requires: "Select a 2D plane and pixel-edge convention; define handling of holes and disconnected pieces."
+    guarantees: "Emit outlines keyed to source objects, retaining frame and ring relationships."
+
+  - id: mesh.surface
+    operation: op:mesh
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "frame", "id_scope"]}
+    outputs:
+      - {"accepts": ["type:Mesh"], "fields": ["vertices", "faces", "object_id", "frame", "unit"]}
+    parameters: ["boundary_policy"]
+    requires: "Require a 3D label volume with declared sampling; specify treatment of objects touching the volume boundary."
+    guarantees: "Map vertices into declared coordinates with valid face indices and source IDs; report open surfaces."
+
+  - id: smooth_simplify.surface
+    operation: op:smooth_simplify
+    inputs:
+      - {"accepts": ["type:Mesh"], "fields": ["vertices", "faces", "frame", "unit"]}
+    outputs:
+      - {"accepts": ["type:Mesh"], "fields": ["vertices", "faces", "frame", "unit"]}
+    parameters: ["method", "tolerance"]
+    requires: "Validate face indices and finite vertices. Declare topology and boundary constraints."
+    guarantees: "Keep frame and units, rebuild face indices, and report geometric error and topology changes."
+
+  - id: measure.instances
+    operation: op:measure
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "id_scope"]}
+      - {"accepts": ["type:Image-intensity"], "optional": true, "fields": ["axes", "channel_id"]}
+      - {"accepts": ["type:Label"], "role": "role:mask", "optional": true, "fields": ["axes", "foreground"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["object_id", "feature_schema", "units"]}
+    parameters: ["feature_set"]
+    requires: "Check spatial alignment of every supplied raster. Require intensity data for intensity features and calibration for physical measures."
+    guarantees: "Return one row per scoped object with channel-aware features, units and a missing-value policy."
+
+  - id: measure.surface
+    operation: op:measure
+    inputs:
+      - {"accepts": ["type:Mesh"], "fields": ["vertices", "faces", "object_id", "unit"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["object_id", "feature_schema", "units"]}
+    parameters: ["feature_set"]
+    requires: "Check geometry and units; require a closed, consistently oriented surface for enclosed volume."
+    guarantees: "Report metrics per mesh object with dimensional units and validity flags."
+
+  - id: measure.graph
+    operation: op:measure
+    inputs:
+      - {"accepts": ["type:Graph"], "fields": ["nodes", "edges"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["entity_id", "feature_schema", "units"]}
+    parameters: ["feature_set", "grouping"]
+    requires: "Check edge endpoints. Speed needs timestamps with positive elapsed time and comparable positions; lineage needs direction."
+    guarantees: "Declare row granularity, temporal units and treatment of divisions and gaps."
+
+  - id: count.fov
+    operation: op:count
+    inputs:
+      - {"accepts": ["type:Image"], "fields": ["fov_id", "axes"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "qualifier": "per FOV", "fields": ["fov_id", "count"]}
+    parameters: ["count_method"]
+    requires: "Identify one field and define its channel, time and depth selection; avoid counting pyramid levels as fields."
+    guarantees: "Report one nonnegative count per FOV, distinguishing estimates and failed measurements from observed zeros."
+
+  - id: cluster.points
+    operation: op:cluster
+    inputs:
+      - {"accepts": ["type:PointCloud"], "fields": ["point_id", "coordinates", "frame", "unit"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["point_id", "cluster_id"]}
+    parameters: ["metric", "noise_policy"]
+    requires: "Ensure comparable coordinates and scale for the distance metric; declare grouping boundaries."
+    guarantees: "Retain point keys and emit assignments with an explicit noise code and cluster scope."
+
+  - id: cluster.features
+    operation: op:cluster
+    inputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["row_id", "feature_schema"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["row_id", "cluster_id"]}
+    parameters: ["feature_set", "metric"]
+    requires: "Select compatible numeric features and declare scaling, missing values and excluded rows."
+    guarantees: "Preserve row identity; record cluster labels and explicit exclusion or noise status."
+
+  - id: classify.objects
+    operation: op:classify
+    inputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["row_id", "feature_schema"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["row_id", "class_id", "class_dictionary"]}
+    parameters: ["model_id", "feature_set"]
+    requires: "Validate model feature names, order, units, preprocessing and missing-value policy."
+    guarantees: "Emit a class code or abstention for each row with a versioned class dictionary."
+
+  - id: normalize.controls
+    operation: op:normalize
+    inputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["row_id", "group_id", "feature_schema"]}
+      - {"accepts": ["type:Table-condition"], "role": "role:reference", "fields": ["group_id", "condition"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["row_id", "feature_schema", "normalization"]}
+    parameters: ["control_selector", "method"]
+    requires: "Validate join cardinality and control availability per group; handle zero denominators explicitly."
+    guarantees: "Preserve row keys and report normalized values, reference statistics and resulting units."
+
+  - id: aggregate.groups
+    operation: op:aggregate
+    inputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["row_id", "group_id", "feature_schema"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["group_id", "sample_count", "feature_schema"]}
+    parameters: ["group_keys", "reducers"]
+    requires: "Define source and target granularity, weights, null handling and per-feature reducers."
+    guarantees: "Emit one row per group with contributing sample counts and aggregate units."
+
+  - id: paint.classes
+    operation: op:paint
+    inputs:
+      - {"accepts": ["type:Label-instance"], "fields": ["axes", "id_scope", "background"]}
+      - {"accepts": ["type:Table-feature"], "role": "role:parameter", "fields": ["object_id", "class_id"]}
+    outputs:
+      - {"accepts": ["type:Label-class_map"], "fields": ["axes", "data_type", "class_dictionary"]}
+    parameters: ["missing_policy"]
+    requires: "Join by scoped ID. Reject contradictory classes and reserve distinct background and unknown codes."
+    guarantees: "Keep spatial grid; replace object IDs with class codes using the recorded dictionary."
+
+  - id: score.qc
+    operation: op:score
+    inputs:
+      - {"accepts": ["type:Image", "type:Label"], "fields": ["scope_id", "axes"]}
+    outputs:
+      - {"accepts": ["type:Table-feature"], "fields": ["scope_id", "metric", "value", "unit"]}
+    parameters: ["metric"]
+    requires: "Choose a metric appropriate to the kind: intensity range for saturation, ID and background rules for object counts."
+    guarantees: "Report values and validity by declared scope and metric; distinguish undefined from zero."
+
+  - id: export.exchange
+    operation: op:export
+    inputs:
+      - {"accepts": [], "fields": ["kind"]}
+    outputs:
+      - {"accepts": ["type:Files"], "fields": ["uri", "media_type", "source_id"]}
+    parameters: ["format", "loss_policy"]
+    requires: "Resolve a writer for the concrete kind. Check that it can preserve required axes, identifiers and metadata, or require explicit permission for loss."
+    guarantees: "List exported artifacts, format versions and any discarded information; verify readability and source linkage."

@@ -2,6 +2,19 @@
 
 Proposal, not an upstream change. Baseline: [object types](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/object_types.yaml#L13-L34), [Port](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/schema/bioimage_task_vocabulary.yaml#L94-L96), [project](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/operations.yaml#L70-L79).
 
+## Operation catalog
+
+[Browse the proposed I/O contracts](operations.md) or inspect the [machine-readable profiles](operations.yaml). Each named profile refines one signature from [the vocabulary](../../vocabulary/operations.yaml). This includes non-raster objects. The original signatures remain authoritative; no new ontology IDs are asserted.
+
+- `inputs` and `outputs` mirror ordered BTV ports. A missing role means subject. An empty `accepts` means any kind; several entries mean alternatives, not simultaneous inputs. Optional ports impose no requirements when absent unless a selected feature needs them.
+- `fields` identify information that a binding needs to resolve, not a new file format. Metadata can be derived from the payload, a manifest or the workflow context. For alternatives use the corresponding logical quantity (e.g. `geometry_id` can come from a point ID). `parameters` are implementation choices, not extra data ports. For max-Z the axis and reduction are fixed.
+- `axes` carries ordered names and extents; `frame` identifies a coordinate system. Grid equality also needs the index-to-world mapping, units and common extent. Missing evidence means unknown, not aligned. `id_scope` specifies where IDs are unique; joins include that context. Output fields may live in a provenance sidecar rather than additional BTV ports.
+- `requires` and `guarantees` are scientific review statements, not executable expressions. The catalog checker verifies coverage and port structure, not scientific correctness. Only [max-Z](max-z.yaml) has an executable descriptor check. The narrow raster schema below does not validate arbitrary catalog objects.
+
+From this directory run `python catalog.py` to rebuild the table or `python catalog.py --check` to detect drift, then `python -m unittest test_catalog`. These commands need PyYAML and the repository checkout. Review any upstream signature change rather than copying it blindly.
+
+## Raster prototype
+
 **Decision:** keep `accepts` and `role` for discovery. Add an optional reference to an implementation contract on a concrete task port, not a mandatory new subtype for each layout. An unannotated port remains discoverable but does not guarantee executable compatibility. Keep RDF concept mappings separate from validation rules.
 
 ## Reuse assessment
