@@ -1,0 +1,86 @@
+# Synthetic metadata only. Coefficients map x,y into slide coordinates.
+name: slide_demo
+frames:
+  - {name: slide, axes: [x, y], units: [micrometer, micrometer]}
+elements:
+  - name: stain
+    kind: type:Image-intensity
+    raster:
+      channel_names: [DAPI]
+      levels:
+        - array:
+            data_type: uint16
+            axes: [{name: c, size: 1}, {name: y, size: 64}, {name: x, size: 80}]
+          placements:
+            - {frame: slide, input_axes: [x, y], coefficients: [0.5, 0, 10, 0, 0.5, 20]}
+        - array:
+            data_type: uint16
+            axes: [{name: c, size: 1}, {name: y, size: 32}, {name: x, size: 40}]
+          placements:
+            - {frame: slide, input_axes: [x, y], coefficients: [1, 0, 10.25, 0, 1, 20.25]}
+  - name: cells
+    kind: type:Label-instance
+    raster:
+      background: 0
+      levels:
+        - array:
+            data_type: uint32
+            axes: [{name: y, size: 64}, {name: x, size: 80}]
+          placements:
+            - {frame: slide, input_axes: [x, y], coefficients: [0.5, 0, 10, 0, 0.5, 20]}
+  - name: spots
+    kind: type:PointCloud
+    points:
+      coordinates: [x, y]
+      instance_column: spot_id
+      records:
+        primary_key: [spot_id]
+        columns:
+          - {name: spot_id, data_type: string}
+          - {name: x, data_type: float64}
+          - {name: y, data_type: float64}
+      placements:
+        - {frame: slide, input_axes: [x, y], coefficients: [1, 0, 0, 0, 1, 0]}
+  - name: outlines
+    kind: type:Vector
+    shapes:
+      geometry: polygon
+      instance_column: polygon_id
+      records:
+        primary_key: [polygon_id]
+        columns: [{name: polygon_id, data_type: uint32}]
+      placements:
+        - {frame: slide, input_axes: [x, y], coefficients: [1, 0, 0, 0, 1, 0]}
+  - name: measurements
+    kind: type:Table-feature
+    table:
+      records:
+        primary_key: [obs_id]
+        columns:
+          - {name: obs_id, data_type: string}
+          - {name: region, data_type: string}
+          - {name: instance_id, data_type: uint32}
+          - {name: area, data_type: float64, unit: um2}
+      annotation: {region_key: region, instance_key: instance_id}
+      references:
+        - {element: cells, instance: '7'}
+        - {element: outlines, instance: '7'}
+  - name: surface
+    kind: type:Mesh
+    mesh:
+      vertices: {data_type: float32, axes: [{name: vertex, size: 4}, {name: xyz, size: 3}]}
+      faces: {data_type: uint32, axes: [{name: face, size: 4}, {name: corner, size: 3}]}
+  - name: tracks
+    kind: type:Graph-tracks
+    graph:
+      directed: true
+      nodes:
+        primary_key: [id]
+        columns: [{name: id, data_type: uint64}]
+      edges:
+        columns: [{name: parent, data_type: uint64}, {name: child, data_type: uint64}]
+      source: parent
+      target: child
+  - name: manifest
+    kind: type:Files
+    files: [{uri: 'manifest.csv', media_type: text/csv}]

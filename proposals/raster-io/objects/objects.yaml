@@ -1,0 +1,135 @@
+id: https://example.org/bioimage-task-vocabulary/objects-draft
+name: btv_object_descriptors
+prefixes:
+  linkml: https://w3id.org/linkml/
+  btv: https://example.org/bioimage-task-vocabulary/
+imports: ['linkml:types']
+default_prefix: btv
+default_range: string
+classes:
+  Dataset:
+    tree_root: true
+    description: "A named scope for unique element and coordinate system names."
+    attributes:
+      name: {description: "Case-sensitive name unique within its enclosing scope.", range: string, required: true, pattern: '^.*\S.*$'}
+      frames: {description: "Named coordinate targets local to this dataset.", range: Frame, multivalued: true, inlined_as_list: true}
+      elements: {description: "Objects with distinct names across all kinds.", range: Element, required: true, multivalued: true, inlined_as_list: true, minimum_cardinality: 1}
+  Element:
+    description: "One logical BTV object. Exactly one representation must agree with kind."
+    attributes:
+      name: {description: "Case-sensitive name unique within its enclosing scope.", range: string, required: true, pattern: '^.*\S.*$'}
+      kind: {description: "Identifier from the BTV object type vocabulary.", range: string, required: true, pattern: '^.*\S.*$'}
+      raster: {description: "Spatial sample arrays sharing semantic identity.", range: Raster}
+      points: {description: "Point collection with per-point attributes.", range: Points}
+      shapes: {description: "Two-dimensional geometry collection.", range: Shapes}
+      table: {description: "Typed record set, optionally referencing spatial instances.", range: Table}
+      mesh: {description: "Indexed triangular surface.", range: Mesh}
+      graph: {description: "Node and edge representation.", range: Graph}
+      files: {description: "Nonempty set of bound external artifacts.", range: Artifact, multivalued: true, inlined_as_list: true}
+  Frame:
+    description: "Named target coordinates. Units in axis order when known; absence means unknown."
+    attributes:
+      name: {description: "Case-sensitive name unique within its enclosing scope.", range: string, required: true, pattern: '^.*\S.*$'}
+      axes: {description: "Ordered dimensions, or ordered spatial coordinates of a target frame.", range: SpatialAxis, required: true, multivalued: true, minimum_cardinality: 1}
+      units: {description: "Physical units ordered as the target axes; omit if unknown.", range: LengthUnit, multivalued: true}
+  Axis:
+    description: "An array dimension in storage order. Name identifies its role independently of position."
+    attributes:
+      name: {description: "Case-sensitive name unique within its enclosing scope.", range: string, required: true, pattern: '^.*\S.*$'}
+      size: {description: "Number of positions along a dimension.", range: integer, required: true, minimum_value: 0}
+  Tensor:
+    description: "Descriptor of an SIO:001429 array. One scalar dtype; ordered axis sizes determine shape. No payload."
+    attributes:
+      data_type: {description: "Logical element type; suffix indicates bit width, not byte order.", range: DType, required: true}
+      axes: {description: "Ordered dimensions, or ordered spatial coordinates of a target frame.", range: Axis, required: true, multivalued: true, inlined_as_list: true, minimum_cardinality: 1}
+  Placement:
+    description: "Affine from intrinsic coordinates in input_axes order to frame axes. Row-major augmented rows; last homogeneous row omitted."
+    attributes:
+      frame: {description: "Name of a target frame defined in this dataset.", range: string, required: true, pattern: '^.*\S.*$'}
+      input_axes: {description: "Order of the linear part of each affine row.", range: SpatialAxis, required: true, multivalued: true, minimum_cardinality: 1}
+      coefficients: {description: "Concatenated output rows, each ending in its translation term.", range: double, required: true, multivalued: true, minimum_cardinality: 1}
+  Raster:
+    description: "One or more ordered resolution levels of a single image or label field."
+    attributes:
+      levels: {description: "Resolution levels ordered finest first.", range: Level, required: true, multivalued: true, inlined_as_list: true, minimum_cardinality: 1}
+      background: {description: "Integer code excluded from object identity; omit if unknown.", range: integer}
+      channel_names: {description: "Channel labels in array channel order.", range: string, multivalued: true, pattern: '^.*\S.*$'}
+  Level:
+    description: "One tensor and its intrinsic pixel-center grid. Integer index zero denotes the first sample center."
+    attributes:
+      array: {description: "One tensor at this resolution.", range: Tensor, required: true}
+      placements: {description: "At most one intrinsic mapping per named target.", range: Placement, multivalued: true, inlined_as_list: true}
+  Column:
+    description: "One named scalar field in a row schema, optionally with a unit."
+    attributes:
+      name: {description: "Case-sensitive name unique within its enclosing scope.", range: string, required: true, pattern: '^.*\S.*$'}
+      data_type: {description: "Logical element type; suffix indicates bit width, not byte order.", range: DType, required: true}
+      unit: {description: "Declared unit of a measured column, omitted if unknown.", range: string, pattern: '^.*\S.*$'}
+      nullable: {description: "Whether the field permits missing values; omit if unknown.", range: boolean}
+  Records:
+    description: "A typed row set. A composite primary key, when declared, identifies a row."
+    attributes:
+      columns: {description: "Unique named scalar fields.", range: Column, required: true, multivalued: true, inlined_as_list: true, minimum_cardinality: 1}
+      primary_key: {description: "Ordered columns jointly identifying a row; omit when unspecified.", range: string, multivalued: true, pattern: '^.*\S.*$'}
+  Annotation:
+    description: "Two column names referencing a spatial instance, independent of the observation key."
+    attributes:
+      region_key: {description: "Observation column containing the target element name.", range: string, required: true, pattern: '^.*\S.*$'}
+      instance_key: {description: "Observation column containing the target instance ID.", range: string, required: true, pattern: '^.*\S.*$'}
+  InstanceRef:
+    description: "A reference to one object within a named element. ID is a lexical key, not a table row number."
+    attributes:
+      element: {description: "Dataset-local element name.", range: string, required: true, pattern: '^.*\S.*$'}
+      instance: {description: "Canonical string form of an element-local identifier.", range: string, required: true, pattern: '^.*\S.*$'}
+  Table:
+    description: "Typed rows, optionally annotated by element-local instance references. References may be supplied for metadata checks."
+    attributes:
+      records: {description: "Schema of the associated attribute rows.", range: Records, required: true}
+      annotation: {description: "Column binding for a spatial annotation table.", range: Annotation}
+      references: {description: "Optional explicit references to check; not evidence of actual row contents.", range: InstanceRef, multivalued: true, inlined_as_list: true}
+  Points:
+    description: "One row per location. Spatial coordinate columns are named x, y and optionally z."
+    attributes:
+      records: {description: "Schema of the associated attribute rows.", range: Records, required: true}
+      coordinates: {description: "Names of numeric coordinate columns in intrinsic order.", range: SpatialAxis, required: true, multivalued: true, minimum_cardinality: 1}
+      instance_column: {description: "Column holding the local identifier, not an assignment to another element.", range: string, required: true, pattern: '^.*\S.*$'}
+      placements: {description: "At most one intrinsic mapping per named target.", range: Placement, multivalued: true, inlined_as_list: true}
+  Shapes:
+    description: "A collection of individually identified 2D geometries with a common geometry family."
+    attributes:
+      geometry: {description: "Common shape family for all rows.", range: Geometry, required: true}
+      instance_column: {description: "Column holding the local identifier, not an assignment to another element.", range: string, required: true, pattern: '^.*\S.*$'}
+      records: {description: "Schema of the associated attribute rows.", range: Records, required: true}
+      placements: {description: "At most one intrinsic mapping per named target.", range: Placement, multivalued: true, inlined_as_list: true}
+  Mesh:
+    description: "Vertex coordinates and zero-based triangular connectivity. Face entries index vertex rows."
+    attributes:
+      vertices: {description: "Floating coordinates with shape vertex by xyz.", range: Tensor, required: true}
+      faces: {description: "Integer triangle indices with shape face by corner.", range: Tensor, required: true}
+      placements: {description: "At most one intrinsic mapping per named target.", range: Placement, multivalued: true, inlined_as_list: true}
+  Graph:
+    description: "Keyed nodes and endpoint columns referencing node IDs. Direction is explicit."
+    attributes:
+      nodes: {description: "Node schema with one non-null key column.", range: Records, required: true}
+      edges: {description: "Row schema for edges.", range: Records, required: true}
+      source: {description: "Edge column referencing the source node key.", range: string, required: true, pattern: '^.*\S.*$'}
+      target: {description: "Edge column referencing the target node key.", range: string, required: true, pattern: '^.*\S.*$'}
+      directed: {description: "Whether edge direction is significant.", range: boolean, required: true}
+  Artifact:
+    description: "One external payload with a locator and declared media type."
+    attributes:
+      uri: {description: "Payload location, relative to a binding or absolute.", range: string, required: true, pattern: '^.*\S.*$'}
+      media_type: {description: "Media type of the external content.", range: string, required: true, pattern: '^.*\S.*$'}
+enums:
+  DType:
+    description: Logical scalar types for array samples and record columns.
+    permissible_values: {bool: {}, uint8: {}, uint16: {}, uint32: {}, uint64: {}, int8: {}, int16: {}, int32: {}, int64: {}, float16: {}, float32: {}, float64: {}, string: {}}
+  SpatialAxis:
+    description: Canonical spatial coordinate names, independent of storage order.
+    permissible_values: {x: {}, y: {}, z: {}}
+  Geometry:
+    description: Geometry families supported by this BTV profile.
+    permissible_values: {polygon: {}, multipolygon: {}, circle: {}, line: {}}
+  LengthUnit:
+    description: A restricted set of physical lengths; no default is assumed.
+    permissible_values: {nanometer: {}, micrometer: {}, millimeter: {}, meter: {}}

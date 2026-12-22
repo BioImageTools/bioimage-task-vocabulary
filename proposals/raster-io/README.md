@@ -2,6 +2,10 @@
 
 Proposal, not an upstream change. Baseline: [object types](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/object_types.yaml#L13-L34), [Port](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/schema/bioimage_task_vocabulary.yaml#L94-L96), [project](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/operations.yaml#L70-L79).
 
+## Shared data objects
+
+[Shared LinkML descriptors and SpatialData crosswalk](objects/README.md) · [Example dataset](objects/example.yaml) · [Port field definitions](objects/fields.yaml). This draft extends the single-level experiment below without replacing the canonical BTV kinds.
+
 ## Operation catalog
 
 [Browse the proposed I/O contracts](operations.md) or inspect the [machine-readable profiles](operations.yaml). Each named profile refines one signature from [the vocabulary](../../vocabulary/operations.yaml). This includes non-raster objects. The original signatures remain authoritative; no new ontology IDs are asserted.

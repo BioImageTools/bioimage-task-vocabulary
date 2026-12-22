@@ -1,0 +1,714 @@
+{
+    "$defs": {
+        "Annotation": {
+            "additionalProperties": false,
+            "description": "Two column names referencing a spatial instance, independent of the observation key.",
+            "properties": {
+                "instance_key": {
+                    "description": "Observation column containing the target instance ID.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "region_key": {
+                    "description": "Observation column containing the target element name.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "region_key",
+                "instance_key"
+            ],
+            "title": "Annotation",
+            "type": "object"
+        },
+        "Artifact": {
+            "additionalProperties": false,
+            "description": "One external payload with a locator and declared media type.",
+            "properties": {
+                "media_type": {
+                    "description": "Media type of the external content.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "uri": {
+                    "description": "Payload location, relative to a binding or absolute.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "uri",
+                "media_type"
+            ],
+            "title": "Artifact",
+            "type": "object"
+        },
+        "Axis": {
+            "additionalProperties": false,
+            "description": "An array dimension in storage order. Name identifies its role independently of position.",
+            "properties": {
+                "name": {
+                    "description": "Case-sensitive name unique within its enclosing scope.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "size": {
+                    "description": "Number of positions along a dimension.",
+                    "minimum": 0,
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "name",
+                "size"
+            ],
+            "title": "Axis",
+            "type": "object"
+        },
+        "Column": {
+            "additionalProperties": false,
+            "description": "One named scalar field in a row schema, optionally with a unit.",
+            "properties": {
+                "data_type": {
+                    "$ref": "#/$defs/DType",
+                    "description": "Logical element type; suffix indicates bit width, not byte order."
+                },
+                "name": {
+                    "description": "Case-sensitive name unique within its enclosing scope.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "nullable": {
+                    "description": "Whether the field permits missing values; omit if unknown.",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "unit": {
+                    "description": "Declared unit of a measured column, omitted if unknown.",
+                    "pattern": "^.*\\S.*$",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "data_type"
+            ],
+            "title": "Column",
+            "type": "object"
+        },
+        "DType": {
+            "description": "Logical scalar types for array samples and record columns.",
+            "enum": [
+                "bool",
+                "uint8",
+                "uint16",
+                "uint32",
+                "uint64",
+                "int8",
+                "int16",
+                "int32",
+                "int64",
+                "float16",
+                "float32",
+                "float64",
+                "string"
+            ],
+            "title": "DType",
+            "type": "string"
+        },
+        "Dataset": {
+            "additionalProperties": false,
+            "description": "A named scope for unique element and coordinate system names.",
+            "properties": {
+                "elements": {
+                    "description": "Objects with distinct names across all kinds.",
+                    "items": {
+                        "$ref": "#/$defs/Element"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "frames": {
+                    "description": "Named coordinate targets local to this dataset.",
+                    "items": {
+                        "$ref": "#/$defs/Frame"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "name": {
+                    "description": "Case-sensitive name unique within its enclosing scope.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "name",
+                "elements"
+            ],
+            "title": "Dataset",
+            "type": "object"
+        },
+        "Element": {
+            "additionalProperties": false,
+            "description": "One logical BTV object. Exactly one representation must agree with kind.",
+            "properties": {
+                "files": {
+                    "description": "Nonempty set of bound external artifacts.",
+                    "items": {
+                        "$ref": "#/$defs/Artifact"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "graph": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/Graph"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Node and edge representation."
+                },
+                "kind": {
+                    "description": "Identifier from the BTV object type vocabulary.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "mesh": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/Mesh"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Indexed triangular surface."
+                },
+                "name": {
+                    "description": "Case-sensitive name unique within its enclosing scope.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "points": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/Points"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Point collection with per-point attributes."
+                },
+                "raster": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/Raster"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Spatial sample arrays sharing semantic identity."
+                },
+                "shapes": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/Shapes"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Two-dimensional geometry collection."
+                },
+                "table": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/Table"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Typed record set, optionally referencing spatial instances."
+                }
+            },
+            "required": [
+                "name",
+                "kind"
+            ],
+            "title": "Element",
+            "type": "object"
+        },
+        "Frame": {
+            "additionalProperties": false,
+            "description": "Named target coordinates. Units in axis order when known; absence means unknown.",
+            "properties": {
+                "axes": {
+                    "description": "Ordered dimensions, or ordered spatial coordinates of a target frame.",
+                    "items": {
+                        "$ref": "#/$defs/SpatialAxis"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "name": {
+                    "description": "Case-sensitive name unique within its enclosing scope.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "units": {
+                    "description": "Physical units ordered as the target axes; omit if unknown.",
+                    "items": {
+                        "$ref": "#/$defs/LengthUnit"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "axes"
+            ],
+            "title": "Frame",
+            "type": "object"
+        },
+        "Geometry": {
+            "description": "Geometry families supported by this BTV profile.",
+            "enum": [
+                "polygon",
+                "multipolygon",
+                "circle",
+                "line"
+            ],
+            "title": "Geometry",
+            "type": "string"
+        },
+        "Graph": {
+            "additionalProperties": false,
+            "description": "Keyed nodes and endpoint columns referencing node IDs. Direction is explicit.",
+            "properties": {
+                "directed": {
+                    "description": "Whether edge direction is significant.",
+                    "type": "boolean"
+                },
+                "edges": {
+                    "$ref": "#/$defs/Records",
+                    "description": "Row schema for edges."
+                },
+                "nodes": {
+                    "$ref": "#/$defs/Records",
+                    "description": "Node schema with one non-null key column."
+                },
+                "source": {
+                    "description": "Edge column referencing the source node key.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "target": {
+                    "description": "Edge column referencing the target node key.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "nodes",
+                "edges",
+                "source",
+                "target",
+                "directed"
+            ],
+            "title": "Graph",
+            "type": "object"
+        },
+        "InstanceRef": {
+            "additionalProperties": false,
+            "description": "A reference to one object within a named element. ID is a lexical key, not a table row number.",
+            "properties": {
+                "element": {
+                    "description": "Dataset-local element name.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "instance": {
+                    "description": "Canonical string form of an element-local identifier.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "element",
+                "instance"
+            ],
+            "title": "InstanceRef",
+            "type": "object"
+        },
+        "LengthUnit": {
+            "description": "A restricted set of physical lengths; no default is assumed.",
+            "enum": [
+                "nanometer",
+                "micrometer",
+                "millimeter",
+                "meter"
+            ],
+            "title": "LengthUnit",
+            "type": "string"
+        },
+        "Level": {
+            "additionalProperties": false,
+            "description": "One tensor and its intrinsic pixel-center grid. Integer index zero denotes the first sample center.",
+            "properties": {
+                "array": {
+                    "$ref": "#/$defs/Tensor",
+                    "description": "One tensor at this resolution."
+                },
+                "placements": {
+                    "description": "At most one intrinsic mapping per named target.",
+                    "items": {
+                        "$ref": "#/$defs/Placement"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "array"
+            ],
+            "title": "Level",
+            "type": "object"
+        },
+        "Mesh": {
+            "additionalProperties": false,
+            "description": "Vertex coordinates and zero-based triangular connectivity. Face entries index vertex rows.",
+            "properties": {
+                "faces": {
+                    "$ref": "#/$defs/Tensor",
+                    "description": "Integer triangle indices with shape face by corner."
+                },
+                "placements": {
+                    "description": "At most one intrinsic mapping per named target.",
+                    "items": {
+                        "$ref": "#/$defs/Placement"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "vertices": {
+                    "$ref": "#/$defs/Tensor",
+                    "description": "Floating coordinates with shape vertex by xyz."
+                }
+            },
+            "required": [
+                "vertices",
+                "faces"
+            ],
+            "title": "Mesh",
+            "type": "object"
+        },
+        "Placement": {
+            "additionalProperties": false,
+            "description": "Affine from intrinsic coordinates in input_axes order to frame axes. Row-major augmented rows; last homogeneous row omitted.",
+            "properties": {
+                "coefficients": {
+                    "description": "Concatenated output rows, each ending in its translation term.",
+                    "items": {
+                        "type": "number"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "frame": {
+                    "description": "Name of a target frame defined in this dataset.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "input_axes": {
+                    "description": "Order of the linear part of each affine row.",
+                    "items": {
+                        "$ref": "#/$defs/SpatialAxis"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                }
+            },
+            "required": [
+                "frame",
+                "input_axes",
+                "coefficients"
+            ],
+            "title": "Placement",
+            "type": "object"
+        },
+        "Points": {
+            "additionalProperties": false,
+            "description": "One row per location. Spatial coordinate columns are named x, y and optionally z.",
+            "properties": {
+                "coordinates": {
+                    "description": "Names of numeric coordinate columns in intrinsic order.",
+                    "items": {
+                        "$ref": "#/$defs/SpatialAxis"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "instance_column": {
+                    "description": "Column holding the local identifier, not an assignment to another element.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "placements": {
+                    "description": "At most one intrinsic mapping per named target.",
+                    "items": {
+                        "$ref": "#/$defs/Placement"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "records": {
+                    "$ref": "#/$defs/Records",
+                    "description": "Schema of the associated attribute rows."
+                }
+            },
+            "required": [
+                "records",
+                "coordinates",
+                "instance_column"
+            ],
+            "title": "Points",
+            "type": "object"
+        },
+        "Raster": {
+            "additionalProperties": false,
+            "description": "One or more ordered resolution levels of a single image or label field.",
+            "properties": {
+                "background": {
+                    "description": "Integer code excluded from object identity; omit if unknown.",
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "channel_names": {
+                    "description": "Channel labels in array channel order.",
+                    "items": {
+                        "pattern": "^.*\\S.*$",
+                        "type": "string"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "levels": {
+                    "description": "Resolution levels ordered finest first.",
+                    "items": {
+                        "$ref": "#/$defs/Level"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                }
+            },
+            "required": [
+                "levels"
+            ],
+            "title": "Raster",
+            "type": "object"
+        },
+        "Records": {
+            "additionalProperties": false,
+            "description": "A typed row set. A composite primary key, when declared, identifies a row.",
+            "properties": {
+                "columns": {
+                    "description": "Unique named scalar fields.",
+                    "items": {
+                        "$ref": "#/$defs/Column"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "primary_key": {
+                    "description": "Ordered columns jointly identifying a row; omit when unspecified.",
+                    "items": {
+                        "pattern": "^.*\\S.*$",
+                        "type": "string"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "columns"
+            ],
+            "title": "Records",
+            "type": "object"
+        },
+        "Shapes": {
+            "additionalProperties": false,
+            "description": "A collection of individually identified 2D geometries with a common geometry family.",
+            "properties": {
+                "geometry": {
+                    "$ref": "#/$defs/Geometry",
+                    "description": "Common shape family for all rows."
+                },
+                "instance_column": {
+                    "description": "Column holding the local identifier, not an assignment to another element.",
+                    "pattern": "^.*\\S.*$",
+                    "type": "string"
+                },
+                "placements": {
+                    "description": "At most one intrinsic mapping per named target.",
+                    "items": {
+                        "$ref": "#/$defs/Placement"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "records": {
+                    "$ref": "#/$defs/Records",
+                    "description": "Schema of the associated attribute rows."
+                }
+            },
+            "required": [
+                "geometry",
+                "instance_column",
+                "records"
+            ],
+            "title": "Shapes",
+            "type": "object"
+        },
+        "SpatialAxis": {
+            "description": "Canonical spatial coordinate names, independent of storage order.",
+            "enum": [
+                "x",
+                "y",
+                "z"
+            ],
+            "title": "SpatialAxis",
+            "type": "string"
+        },
+        "Table": {
+            "additionalProperties": false,
+            "description": "Typed rows, optionally annotated by element-local instance references. References may be supplied for metadata checks.",
+            "properties": {
+                "annotation": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/Annotation"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "description": "Column binding for a spatial annotation table."
+                },
+                "records": {
+                    "$ref": "#/$defs/Records",
+                    "description": "Schema of the associated attribute rows."
+                },
+                "references": {
+                    "description": "Optional explicit references to check; not evidence of actual row contents.",
+                    "items": {
+                        "$ref": "#/$defs/InstanceRef"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "records"
+            ],
+            "title": "Table",
+            "type": "object"
+        },
+        "Tensor": {
+            "additionalProperties": false,
+            "description": "Descriptor of an SIO:001429 array. One scalar dtype; ordered axis sizes determine shape. No payload.",
+            "properties": {
+                "axes": {
+                    "description": "Ordered dimensions, or ordered spatial coordinates of a target frame.",
+                    "items": {
+                        "$ref": "#/$defs/Axis"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "data_type": {
+                    "$ref": "#/$defs/DType",
+                    "description": "Logical element type; suffix indicates bit width, not byte order."
+                }
+            },
+            "required": [
+                "data_type",
+                "axes"
+            ],
+            "title": "Tensor",
+            "type": "object"
+        }
+    },
+    "$id": "https://example.org/bioimage-task-vocabulary/objects-draft",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "additionalProperties": false,
+    "description": "A named scope for unique element and coordinate system names.",
+    "metamodel_version": "1.12.0",
+    "properties": {
+        "elements": {
+            "description": "Objects with distinct names across all kinds.",
+            "items": {
+                "$ref": "#/$defs/Element"
+            },
+            "minItems": 1,
+            "type": "array"
+        },
+        "frames": {
+            "description": "Named coordinate targets local to this dataset.",
+            "items": {
+                "$ref": "#/$defs/Frame"
+            },
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "name": {
+            "description": "Case-sensitive name unique within its enclosing scope.",
+            "pattern": "^.*\\S.*$",
+            "type": "string"
+        }
+    },
+    "required": [
+        "name",
+        "elements"
+    ],
+    "title": "btv_object_descriptors",
+    "type": "object",
+    "version": null
+}

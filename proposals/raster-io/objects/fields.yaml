@@ -1,0 +1,68 @@
+# Conceptual anchors, NOT executable property paths. See README.
+acquisition_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+axes: {"anchor": "Tensor.axes", "description": "Ordered dimensions of a selected level"}
+background: {"anchor": "Raster.background", "description": "Code excluded from instance identity"}
+bounds: {"anchor": "Records", "description": "ROI intervals with named axes and explicit endpoint convention"}
+changes: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+channel_id: {"anchor": "Raster.channel_names", "description": "Channel selector resolved against names or explicit indices"}
+class_dictionary: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+class_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+cluster_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+condition: {"anchor": "Column", "description": "Categorical field with declared vocabulary"}
+coordinates: {"anchor": "Points.coordinates", "description": "Ordered coordinate columns or equivalent geometry coordinates"}
+count: {"anchor": "Column", "description": "Metric or index column with declared numeric domain and unit as applicable"}
+data_type: {"anchor": "Tensor.data_type", "description": "Logical scalar dtype, not compression or byte order"}
+decoder: {"anchor": "Element", "description": "Task-specific binding metadata, not implied by object structure"}
+detector_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+direction: {"anchor": "Graph.directed", "description": "Directedness; ordering convention supplied by the task"}
+edges: {"anchor": "Graph.edges", "description": "Edge record schema"}
+entity_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+faces: {"anchor": "Mesh.faces", "description": "Indexed triangles"}
+feature_schema: {"anchor": "Records.columns", "description": "Field definitions, dtype and nullability"}
+foreground: {"anchor": "Element", "description": "Task-specific binding metadata, not implied by object structure"}
+fov_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+frame: {"anchor": "Placement.frame", "description": "Named target of a placement, or target specified by a registration artifact"}
+geometry_id: {"anchor": "Shapes.instance_column", "description": "Geometry identifier, or point key for rasterized points"}
+group_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+id_map: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+id_scope: {"anchor": "Element.name", "description": "Element-local namespace within a dataset; add time or partition if IDs restart"}
+kind: {"anchor": "Element.kind", "description": "Existing BTV semantic ID"}
+manifest: {"anchor": "Artifact", "description": "Reference to a source listing"}
+matrix: {"anchor": "Placement.coefficients", "description": "Affine or its translation component; specify direction, axis order and frame"}
+media_type: {"anchor": "Artifact.media_type", "description": "Declared content type"}
+metric: {"anchor": "Column", "description": "Categorical field with declared vocabulary"}
+nodes: {"anchor": "Graph.nodes", "description": "Node record schema"}
+normalization: {"anchor": "Element", "description": "Task-specific binding metadata, not implied by object structure"}
+object_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+origin: {"anchor": "Placement.coefficients", "description": "Affine or its translation component; specify direction, axis order and frame"}
+overlap: {"anchor": "Column", "description": "Metric or index column with declared numeric domain and unit as applicable"}
+parameter_kind: {"anchor": "Column", "description": "Categorical field with declared vocabulary"}
+parent_map: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+placement: {"anchor": "Placement.coefficients", "description": "Affine or its translation component; specify direction, axis order and frame"}
+plane_order: {"anchor": "Element", "description": "Task-specific binding metadata, not implied by object structure"}
+point_count: {"anchor": "Column", "description": "Metric or index column with declared numeric domain and unit as applicable"}
+point_id: {"anchor": "Points.instance_column", "description": "Identifier of the point, not the cell containing it"}
+record_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+reference_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+retained_ids: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+roi_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+row_id: {"anchor": "Records.primary_key", "description": "Observation key, possibly composite"}
+sample_count: {"anchor": "Column", "description": "Metric or index column with declared numeric domain and unit as applicable"}
+scope_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+sequence_index: {"anchor": "Column", "description": "Metric or index column with declared numeric domain and unit as applicable"}
+shift: {"anchor": "Placement.coefficients", "description": "Affine or its translation component; specify direction, axis order and frame"}
+source_frame: {"anchor": "Frame", "description": "Source coordinate system for a transform artifact"}
+source_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+source_map: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+subject_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+surviving_ids: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+target_frame: {"anchor": "Placement.frame", "description": "Named target of a placement, or target specified by a registration artifact"}
+tile_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+tile_map: {"anchor": "Records", "description": "Keyed correspondence, dictionary or provenance records"}
+track_id: {"anchor": "Column", "description": "Logical key columns or bound context identifiers; scope and target must be supplied"}
+transform: {"anchor": "Placement.coefficients", "description": "Affine or its translation component; specify direction, axis order and frame"}
+unit: {"anchor": "Frame.units", "description": "Unit for a coordinate or measured scalar, never inferred from placeholders"}
+units: {"anchor": "Column.unit", "description": "Units per measured field"}
+uri: {"anchor": "Artifact.uri", "description": "Artifact locator relative to binding or absolute URI"}
+value: {"anchor": "Column", "description": "Metric or index column with declared numeric domain and unit as applicable"}
+vertices: {"anchor": "Mesh.vertices", "description": "Vertex coordinate tensor"}
