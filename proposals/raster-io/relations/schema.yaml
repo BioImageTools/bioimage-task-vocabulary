@@ -1,0 +1,35 @@
+id: https://example.org/bioimage-task-vocabulary/relations-draft
+name: btv_port_relations
+prefixes:
+  linkml: https://w3id.org/linkml/
+  btv: https://example.org/bioimage-task-vocabulary/
+imports: ['linkml:types']
+default_prefix: btv
+default_range: string
+classes:
+  Catalog:
+    tree_root: true
+    description: Draft port predicates and their applications.
+    attributes:
+      relations: {description: Predicate registry, range: Relation, required: true, multivalued: true, inlined_as_list: true}
+      contracts: {description: Profile rules, range: Contract, required: true, multivalued: true, inlined_as_list: true}
+  Relation:
+    description: A typed predicate and the evidence needed to decide it.
+    attributes:
+      name: {description: Predicate name, required: true}
+      domains: {description: Ordered operand classes, required: true, multivalued: true, minimum_cardinality: 1, maximum_cardinality: 2}
+      evidence: {description: Required evidence source, required: true, pattern: '^(descriptor|payload|provenance)$'}
+      definition: {description: Truth condition, required: true}
+  Contract:
+    description: A conjunction of requirements and guarantees.
+    attributes:
+      profile: {description: Identifier from the operation catalog, required: true}
+      constraints: {description: Applied predicates, range: Constraint, required: true, multivalued: true, inlined_as_list: true, minimum_cardinality: 1}
+  Constraint:
+    description: An ordered predicate application to one or two ports.
+    attributes:
+      phase: {description: Precondition or postcondition, required: true, pattern: '^(require|ensure)$'}
+      relation: {description: Predicate name, required: true}
+      left: {description: First port, required: true}
+      right: {description: Second port for a binary predicate}
+      axis: {description: Named axis for dimension removal}

@@ -1,0 +1,7 @@
+dataset: ../objects/example.yaml
+profile: detect.instances
+frame: slide
+post: true
+bindings:
+  i1: {name: stain, level: 0}
+  o1: cells

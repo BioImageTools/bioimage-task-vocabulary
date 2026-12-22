@@ -1,0 +1,284 @@
+relations:
+  - name: same_frame
+    domains: [spatial, spatial]
+    evidence: descriptor
+    definition: "Both operands have a placement to the requested named frame in one dataset. No assertion of overlap."
+  - name: same_grid
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "Same ordered spatial dimensions, extents in samples and exact index-to-frame mapping. Does not compare t or c."
+  - name: same_extent
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "Equal spatial footprints including half-pixel boundaries in the requested frame. Axis-aligned full-rank maps only."
+  - name: overlaps
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "Positive spatial measure of intersection of footprints, including containment and equality. Touching is insufficient."
+  - name: preserves_grid
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "Output has the same spatial grid as the referenced input, not necessarily the same values."
+  - name: changes_sampling
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "At least one named spatial step length differs in the chosen frame, comparing the same set of axes in uniform units."
+  - name: removes_axis
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "Output dimensions equal the ordered input dimensions after deleting the specified axis, preserving all other lengths."
+  - name: preserves_dtype
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "Output scalar type equals input scalar type."
+  - name: preserves_kind
+    domains: [any, any]
+    evidence: descriptor
+    definition: "Same declared BTV kind including subtype; a generic declaration cannot establish refinement."
+  - name: max_z_input
+    domains: [raster]
+    evidence: descriptor
+    definition: "Input meets the intensity, dtype, ordered axes and minimum sizes of max-z.yaml."
+  - name: has_z
+    domains: [raster]
+    evidence: descriptor
+    definition: "A z dimension exists, including a singleton."
+  - name: planar
+    domains: [raster]
+    evidence: descriptor
+    definition: "No z dimension on the selected tensor. Select other non-spatial indices separately."
+  - name: keyed
+    domains: [records]
+    evidence: descriptor
+    definition: "A primary key is declared; uniqueness of values is a separate question."
+  - name: annotates
+    domains: [table, spatial]
+    evidence: descriptor
+    definition: "A table declares an annotation and supplies at least one scoped reference to this element. Partial references cannot establish absence."
+  - name: references
+    domains: [table, any]
+    evidence: descriptor
+    definition: "At least one supplied instance reference names this element. No assertion of key existence."
+  - name: resolved_join
+    domains: [table, any]
+    evidence: payload
+    definition: "All required keys resolve with the documented scope, cardinality and missing-value policy."
+  - name: preserves_identity
+    domains: [any, any]
+    evidence: payload
+    definition: "Every retained output entity has the same scoped identifier as its source. No reassignment; subsets allowed."
+  - name: derived_from
+    domains: [any, any]
+    evidence: provenance
+    definition: "The output entity was derived from the input entity in the recorded run, not just type-compatible."
+  - name: valid_geometry
+    domains: [spatial]
+    evidence: payload
+    definition: "Geometry satisfies the profile requirements, including finite coordinates and valid connectivity where applicable."
+  - name: valid_edges
+    domains: [graph]
+    evidence: payload
+    definition: "Both endpoints of every edge resolve to nodes in the graph."
+  - name: unique_keys
+    domains: [records]
+    evidence: payload
+    definition: "The declared key tuple is non-null and unique over the rows in scope."
+  - name: valid_manifest
+    domains: [files]
+    evidence: payload
+    definition: "Manifest records resolve to unambiguous source planes and flag missing metadata."
+  - name: transform_for
+    domains: [table, spatial]
+    evidence: payload
+    definition: "Parameter records specify a transform whose source, direction, axes and units match the subject."
+  - name: uses_parameters
+    domains: [any, any]
+    evidence: provenance
+    definition: "The run used this parameter artifact in producing the output."
+  - name: contains_grid
+    domains: [raster, raster]
+    evidence: descriptor
+    definition: "First footprint contains the second, allowing coincident boundaries; same restrictions as same_extent."
+
+contracts:
+  - profile: collect.manifest
+    constraints:
+      - {phase: ensure, relation: valid_manifest, left: o1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: fix.metadata
+    constraints:
+      - {phase: require, relation: valid_manifest, left: i1}
+      - {phase: ensure, relation: valid_manifest, left: o1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: convert.tiles
+    constraints:
+      - {phase: require, relation: valid_manifest, left: i1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: estimate.shifts
+    constraints:
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i2}
+  - profile: estimate.flatfield
+    constraints:
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+  - profile: estimate.points
+    constraints:
+      - {phase: require, relation: valid_geometry, left: i1}
+      - {phase: require, relation: valid_geometry, left: i2}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i2}
+  - profile: apply.image
+    constraints:
+      - {phase: ensure, relation: uses_parameters, left: o1, right: i2}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: apply.points
+    constraints:
+      - {phase: require, relation: transform_for, left: i2, right: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+      - {phase: ensure, relation: uses_parameters, left: o1, right: i2}
+  - profile: enhance.intensity
+    constraints:
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+  - profile: project.max-z
+    constraints:
+      - {phase: require, relation: max_z_input, left: i1}
+      - {phase: ensure, relation: removes_axis, axis: z, left: o1, right: i1}
+      - {phase: ensure, relation: preserves_dtype, left: o1, right: i1}
+      - {phase: ensure, relation: preserves_kind, left: o1, right: i1}
+  - profile: project.labels
+    constraints:
+      - {phase: require, relation: has_z, left: i1}
+      - {phase: ensure, relation: removes_axis, axis: z, left: o1, right: i1}
+  - profile: rearrange.mosaic
+    constraints:
+      - {phase: ensure, relation: contains_grid, left: o1, right: i1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: crop.roi
+    constraints:
+      - {phase: ensure, relation: contains_grid, left: i1, right: o1}
+      - {phase: ensure, relation: preserves_dtype, left: o1, right: i1}
+  - profile: rescale.image
+    constraints:
+      - {phase: ensure, relation: changes_sampling, left: o1, right: i1}
+  - profile: rescale.labels
+    constraints:
+      - {phase: ensure, relation: changes_sampling, left: o1, right: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+  - profile: predict.pixel
+    constraints:
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: detect.instances
+    constraints:
+      - {phase: require, relation: same_grid, left: i1, right: i2}
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+  - profile: detect.spots
+    constraints:
+      - {phase: require, relation: same_grid, left: i1, right: i2}
+      - {phase: ensure, relation: same_frame, left: o1, right: i1}
+      - {phase: ensure, relation: keyed, left: o1}
+  - profile: split.guided
+    constraints:
+      - {phase: require, relation: same_grid, left: i1, right: i2}
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+  - profile: filter.instances
+    constraints:
+      - {phase: require, relation: resolved_join, left: i2, right: i1}
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+  - profile: grow_shrink.instances
+    constraints:
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+  - profile: relabel.tracks
+    constraints:
+      - {phase: require, relation: valid_edges, left: i2}
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+  - profile: relate.overlap
+    constraints:
+      - {phase: require, relation: same_grid, left: i1, right: i2}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i2}
+  - profile: link.sequence
+    constraints:
+      - {phase: ensure, relation: valid_edges, left: o1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: trace.tree
+    constraints:
+      - {phase: ensure, relation: valid_edges, left: o1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: trace.skeleton
+    constraints:
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+  - profile: assign.points
+    constraints:
+      - {phase: require, relation: same_frame, left: i1, right: i2}
+      - {phase: ensure, relation: references, left: o1, right: i2}
+  - profile: rasterize.annotations
+    constraints:
+      - {phase: require, relation: same_frame, left: i1, right: i2}
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i2}
+  - profile: vectorize.outlines
+    constraints:
+      - {phase: require, relation: planar, left: i1}
+      - {phase: ensure, relation: same_frame, left: o1, right: i1}
+      - {phase: ensure, relation: valid_geometry, left: o1}
+  - profile: mesh.surface
+    constraints:
+      - {phase: require, relation: has_z, left: i1}
+      - {phase: ensure, relation: same_frame, left: o1, right: i1}
+      - {phase: ensure, relation: valid_geometry, left: o1}
+  - profile: smooth_simplify.surface
+    constraints:
+      - {phase: require, relation: valid_geometry, left: i1}
+      - {phase: ensure, relation: same_frame, left: o1, right: i1}
+      - {phase: ensure, relation: valid_geometry, left: o1}
+  - profile: measure.instances
+    constraints:
+      - {phase: require, relation: same_grid, left: i1, right: i2}
+      - {phase: require, relation: same_grid, left: i1, right: i3}
+      - {phase: ensure, relation: annotates, left: o1, right: i1}
+  - profile: measure.surface
+    constraints:
+      - {phase: require, relation: valid_geometry, left: i1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: measure.graph
+    constraints:
+      - {phase: require, relation: valid_edges, left: i1}
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: count.fov
+    constraints:
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: cluster.points
+    constraints:
+      - {phase: require, relation: keyed, left: i1}
+      - {phase: require, relation: unique_keys, left: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+  - profile: cluster.features
+    constraints:
+      - {phase: require, relation: keyed, left: i1}
+      - {phase: require, relation: unique_keys, left: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+  - profile: classify.objects
+    constraints:
+      - {phase: require, relation: keyed, left: i1}
+      - {phase: require, relation: unique_keys, left: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+  - profile: normalize.controls
+    constraints:
+      - {phase: require, relation: resolved_join, left: i2, right: i1}
+      - {phase: ensure, relation: preserves_identity, left: o1, right: i1}
+  - profile: aggregate.groups
+    constraints:
+      - {phase: ensure, relation: keyed, left: o1}
+      - {phase: ensure, relation: unique_keys, left: o1}
+  - profile: paint.classes
+    constraints:
+      - {phase: require, relation: annotates, left: i2, right: i1}
+      - {phase: require, relation: resolved_join, left: i2, right: i1}
+      - {phase: ensure, relation: preserves_grid, left: o1, right: i1}
+  - profile: score.qc
+    constraints:
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
+  - profile: export.exchange
+    constraints:
+      - {phase: ensure, relation: derived_from, left: o1, right: i1}
