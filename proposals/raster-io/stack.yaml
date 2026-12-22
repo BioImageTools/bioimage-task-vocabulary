@@ -1,0 +1,6 @@
+kind: type:Image-intensity
+data_type: uint16
+axes:
+  - {name: z, size: 12, scale: 1.5, unit: micrometer}
+  - {name: y, size: 512, scale: 0.3, unit: micrometer}
+  - {name: x, size: 768, scale: 0.3, unit: micrometer}

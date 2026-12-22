@@ -1,0 +1,137 @@
+{
+    "$defs": {
+        "Axis": {
+            "additionalProperties": false,
+            "description": "",
+            "properties": {
+                "name": {
+                    "$ref": "#/$defs/AxisName"
+                },
+                "scale": {
+                    "description": "Positive spacing checked by the profile validator.",
+                    "minimum": 0,
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                },
+                "size": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "unit": {
+                    "$ref": "#/$defs/LengthUnit"
+                }
+            },
+            "required": [
+                "name",
+                "size"
+            ],
+            "title": "Axis",
+            "type": "object"
+        },
+        "AxisName": {
+            "description": "",
+            "enum": [
+                "x",
+                "y",
+                "z",
+                "c",
+                "t"
+            ],
+            "title": "AxisName",
+            "type": "string"
+        },
+        "LengthUnit": {
+            "description": "",
+            "enum": [
+                "nanometer",
+                "micrometer",
+                "millimeter"
+            ],
+            "title": "LengthUnit",
+            "type": "string"
+        },
+        "PixelType": {
+            "description": "",
+            "enum": [
+                "uint8",
+                "uint16",
+                "uint32",
+                "float32",
+                "float64"
+            ],
+            "title": "PixelType",
+            "type": "string"
+        },
+        "RasterDescriptor": {
+            "additionalProperties": false,
+            "description": "Metadata for one selected raster level. Describes a tensor; is not itself a tensor.",
+            "properties": {
+                "axes": {
+                    "description": "In array order. Shape is the ordered sequence of sizes.",
+                    "items": {
+                        "$ref": "#/$defs/Axis"
+                    },
+                    "maxItems": 5,
+                    "minItems": 2,
+                    "type": "array"
+                },
+                "data_type": {
+                    "$ref": "#/$defs/PixelType"
+                },
+                "kind": {
+                    "$ref": "#/$defs/RasterKind"
+                }
+            },
+            "required": [
+                "kind",
+                "data_type",
+                "axes"
+            ],
+            "title": "RasterDescriptor",
+            "type": "object"
+        },
+        "RasterKind": {
+            "description": "",
+            "enum": [
+                "type:Image-intensity",
+                "type:Image-probability",
+                "type:Label-instance",
+                "type:Label-class_map"
+            ],
+            "title": "RasterKind",
+            "type": "string"
+        }
+    },
+    "$id": "https://example.org/bioimage-task-vocabulary/raster-draft",
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "additionalProperties": true,
+    "description": "Metadata for one selected raster level. Describes a tensor; is not itself a tensor.",
+    "metamodel_version": "1.7.0",
+    "properties": {
+        "axes": {
+            "description": "In array order. Shape is the ordered sequence of sizes.",
+            "items": {
+                "$ref": "#/$defs/Axis"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "type": "array"
+        },
+        "data_type": {
+            "$ref": "#/$defs/PixelType"
+        },
+        "kind": {
+            "$ref": "#/$defs/RasterKind"
+        }
+    },
+    "required": [
+        "kind",
+        "data_type",
+        "axes"
+    ],
+    "title": "raster_draft",
+    "type": "object",
+    "version": null
+}

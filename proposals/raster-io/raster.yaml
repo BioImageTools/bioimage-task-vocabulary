@@ -1,0 +1,43 @@
+id: https://example.org/bioimage-task-vocabulary/raster-draft
+name: raster_draft
+prefixes:
+  linkml: https://w3id.org/linkml/
+  btv: https://example.org/bioimage-task-vocabulary/
+  type: https://example.org/bioimage-task-vocabulary/type/
+imports: ['linkml:types']
+default_prefix: btv
+default_range: string
+classes:
+  RasterDescriptor:
+    tree_root: true
+    description: Metadata for one selected raster level. Describes a tensor; is not itself a tensor.
+    attributes:
+      kind: {range: RasterKind, required: true}
+      data_type: {range: PixelType, required: true}
+      axes:
+        description: In array order. Shape is the ordered sequence of sizes.
+        range: Axis
+        required: true
+        multivalued: true
+        inlined_as_list: true
+        minimum_cardinality: 2
+        maximum_cardinality: 5
+  Axis:
+    attributes:
+      name: {range: AxisName, required: true}
+      size: {range: integer, minimum_value: 1, required: true}
+      scale: {range: double, minimum_value: 0, description: Positive spacing checked by the profile validator.}
+      unit: {range: LengthUnit}
+enums:
+  AxisName:
+    permissible_values: {x: {}, y: {}, z: {}, c: {}, t: {}}
+  LengthUnit:
+    permissible_values: {nanometer: {}, micrometer: {}, millimeter: {}}
+  PixelType:
+    permissible_values: {uint8: {}, uint16: {}, uint32: {}, float32: {}, float64: {}}
+  RasterKind:
+    permissible_values:
+      'type:Image-intensity': {meaning: 'type:Image-intensity'}
+      'type:Image-probability': {meaning: 'type:Image-probability'}
+      'type:Label-instance': {meaning: 'type:Label-instance'}
+      'type:Label-class_map': {meaning: 'type:Label-class_map'}

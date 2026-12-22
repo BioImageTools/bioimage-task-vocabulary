@@ -1,0 +1,10 @@
+operation: op:project
+input:
+  accepts: ['type:Image-intensity']
+  data_types: [uint8, uint16, float32]
+  axis_order: [z, y, x]
+  min_size: {z: 2}
+  require_calibration: false
+output:
+  drop_axis: z
+  preserve: [kind, data_type, retained_axes]
