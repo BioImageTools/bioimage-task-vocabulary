@@ -1,5 +1,7 @@
 # RFC: refine a BTV port without inventing a new Image ontology
 
+**[Quick start: run a workflow preflight](relations/FLOW.md)** · [YAML workflow](relations/workflow.yaml) · [Python example](relations/example.py)
+
 Proposal, not an upstream change. Baseline: [object types](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/object_types.yaml#L13-L34), [Port](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/schema/bioimage_task_vocabulary.yaml#L94-L96), [project](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/operations.yaml#L70-L79).
 
 ## Relationships and constraints

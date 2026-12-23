@@ -1,0 +1,9 @@
+dataset: ../objects/example.yaml
+frame: slide
+steps:
+  - id: nuclei
+    profile: detect.instances
+    inputs: {i1: stain}
+  - id: features
+    profile: measure.instances
+    inputs: {i1: nuclei, i2: stain}
