@@ -1,8 +1,0 @@
-CellProfiler Pipeline: http://www.cellprofiler.org
-Version:5
-ModuleCount:1
-
-NamesAndTypes:[module_num:1|enabled:True]
-    Assign a name to:Images matching rules
-    Image set matching method:Order
-    Assignments count:2

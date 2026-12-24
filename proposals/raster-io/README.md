@@ -4,10 +4,6 @@
 
 Proposal, not an upstream change. Baseline: [object types](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/object_types.yaml#L13-L34), [Port](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/schema/bioimage_task_vocabulary.yaml#L94-L96), [project](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/183433ffab5e584060f8c53fd6b9730e97180c8b/vocabulary/operations.yaml#L70-L79).
 
-## Inspect an existing workflow
-
-[BTV Lens](lint/README.md) reviews selected Python, notebook, IJ1 macro and CellProfiler patterns without running the workflow or requiring annotations. Try the paired synthetic examples to see why a matching shape alone is insufficient.
-
 ## Relationships and constraints
 
 [Predicate semantics and checker](relations/README.md) · [Profile constraints](relations/contracts.yaml) · [Example request](relations/detect.yaml). These executable metadata checks complement the prose requirements below. Payload and provenance obligations remain unknown without external evidence.
